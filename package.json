@@ -1,0 +1,23 @@
+{
+  "name": "med-relief-pharmacy",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:migrate": "npm run db:migrate -w @mrp/api",
+    "db:seed": "npm run db:seed -w @mrp/api",
+    "dev:api": "npm run dev -w @mrp/api",
+    "dev:web": "npm run dev -w @mrp/web",
+    "dev:admin": "npm run dev -w @mrp/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  },
+  "allowScripts": {
+    "sharp@0.35.6": true,
+    "sharp@0.33.5": true,
+    "esbuild@0.28.2": true
+  }
+}

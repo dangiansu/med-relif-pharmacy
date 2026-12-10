@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: mrp-postgres
+    environment:
+      POSTGRES_USER: mrp
+      POSTGRES_PASSWORD: mrp_dev_password
+      POSTGRES_DB: med_relief
+    ports:
+      - "5433:5432"
+    volumes:
+      - mrp-pgdata:/var/lib/postgresql/data
+volumes:
+  mrp-pgdata:

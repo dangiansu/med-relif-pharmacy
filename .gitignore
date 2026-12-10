@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+.env
+.env.local
+*.local
+apps/api/uploads
+next-env.d.ts
+*.tsbuildinfo
