@@ -13,7 +13,12 @@
     "dev:web": "npm run dev -w @mrp/web",
     "dev:admin": "npm run dev -w @mrp/admin",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "node scripts/railway.mjs build",
+    "start": "node scripts/railway.mjs start",
+    "build:all": "npm run build --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "allowScripts": {
     "sharp@0.35.6": true,
