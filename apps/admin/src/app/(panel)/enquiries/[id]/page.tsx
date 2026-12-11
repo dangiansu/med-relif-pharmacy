@@ -70,7 +70,13 @@ export default function EnquiryDetailPage() {
             <section className="card panel">
               <h3>💊 Monthly medicine savings — call-back request</h3>
               <p>Estimated monthly medicine bill: <b>{e.monthlySpendPaise != null ? formatINR(e.monthlySpendPaise) : "Not given"}</b></p>
-              <p className="muted small">Call the customer, ask them to share their prescription on WhatsApp, and quote the exact savings per medicine. Prescription medicines only against a valid prescription.</p>
+              {e.message && <><p className="muted small" style={{ marginBottom: 4 }}>Medicines / details from customer:</p><p style={{ whiteSpace: "pre-wrap" }}>{e.message}</p></>}
+              {e.prescriptionCount > 0 ? (
+                <p>Prescriptions:{" "}{Array.from({ length: e.prescriptionCount }, (_, i) => (
+                  <a key={i} className="btn btn-ghost btn-sm" style={{ marginRight: 6 }} href={`/api/admin/enquiries/${e.id}/prescriptions/${i}`} target="_blank" rel="noopener noreferrer">📄 View #{i + 1}</a>
+                ))}</p>
+              ) : <p className="muted small">No prescription uploaded — ask the customer to share it on WhatsApp.</p>}
+              <p className="muted small">Quote the exact savings per medicine. Prescription medicines only against a valid prescription.</p>
             </section>
           ) : (
           <section className="card panel">

@@ -5,7 +5,6 @@ import { PauseOffscreen } from "@/components/PauseOffscreen";
 import { ProductCard } from "@/components/ProductCard";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { Reveal } from "@/components/Reveal";
-import { SearchSuggest } from "@/components/SearchSuggest";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { getCategories, getProducts, getSettings } from "@/lib/api";
 
@@ -49,14 +48,13 @@ export default async function Home() {
             <span className="hero-chip"><span className="live-dot" /> Your neighbourhood pharmacy in Bhavnagar</span>
             <h1>{s.heroTitle ?? "Your Trusted Neighbourhood Pharmacy"}</h1>
             <p>{s.heroSubtitle ?? "Explore healthcare, cosmetics and personal-care products at Med Relief Pharmacy."}</p>
-            <div className="hero-search"><SearchSuggest big placeholder="What are you looking for today?" /></div>
-            <div className="hero-tags">
-              <span>Popular:</span>
-              {cats.slice(0, 5).map((c) => <Link key={c.id} href={`/products?category=${c.slug}`}>{c.name}</Link>)}
-            </div>
             <div className="hero-ctas">
               <Link href="/products" className="btn btn-light btn-lg">Explore products <ArrowRight size={18} /></Link>
               <WhatsAppButton placement="home_hero" label="Chat on WhatsApp" size="lg" />
+            </div>
+            <div className="hero-tags">
+              <span>Popular:</span>
+              {cats.slice(0, 4).map((c) => <Link key={c.id} href={`/products?category=${c.slug}`}>{c.name}</Link>)}
             </div>
           </div>
 
@@ -271,7 +269,10 @@ export default async function Home() {
             <div className="cta-band">
               <div className="cta-glow" aria-hidden="true" />
               <div><h2>Can&apos;t find what you need?</h2><p>Send us a message — we stock much more than what&apos;s listed online.</p></div>
-              <WhatsAppButton placement="home_cta" label="Ask on WhatsApp" size="lg" />
+              <div className="cta-actions">
+                <WhatsAppButton placement="home_cta" label="Ask on WhatsApp" size="lg" />
+                <Link href="/contact" className="btn btn-light btn-lg">Contact us <ArrowRight size={18} /></Link>
+              </div>
             </div>
           </Reveal>
         </div>

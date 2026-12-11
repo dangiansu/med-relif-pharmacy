@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { enquiryCreateSchema, PRODUCT_SORTS, savingsCallbackSchema, utmSchema } from "@mrp/shared";
-import { AppError, notFound } from "../lib/errors.js";
+import { enquiryCreateSchema, PRODUCT_SORTS, type SavingsCallbackInput, savingsCallbackSchema, utmSchema } from "@mrp/shared";
+import { AppError, badRequest, notFound } from "../lib/errors.js";
 import { clientIp, hit, ipHash, parseBody, rateLimit } from "../middleware/index.js";
 import { verifyTurnstile } from "../providers/turnstile.js";
 import * as categories from "../repositories/category.repository.js";
@@ -57,11 +57,29 @@ publicRoutes.post("/enquiries", rateLimit("enquiry"), async (c) => {
 });
 
 publicRoutes.post("/enquiries/savings", rateLimit("enquiry"), async (c) => {
-  const input = await parseBody(c, savingsCallbackSchema);
+  let input: SavingsCallbackInput;
+  let files: File[] = [];
+  if ((c.req.header("content-type") ?? "").startsWith("multipart/form-data")) {
+    const form = await c.req.parseBody({ all: true }).catch(() => { throw badRequest("Invalid form data"); });
+    const str = (k: string) => (typeof form[k] === "string" && form[k] !== "" ? (form[k] as string) : undefined);
+    const raw = form.prescription;
+    files = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter((f): f is File => f instanceof File && f.size > 0);
+    const r = savingsCallbackSchema.safeParse({
+      customerName: str("customerName"), mobile: str("mobile"), details: str("details"),
+      monthlySpend: str("monthlySpend") ? Number(str("monthlySpend")) : undefined,
+      consent: str("consent") === "true", turnstileToken: str("turnstileToken"),
+      utmSource: str("utmSource"), utmMedium: str("utmMedium"), utmCampaign: str("utmCampaign"),
+      landingPage: str("landingPage"), referrer: str("referrer"),
+    });
+    if (!r.success) throw badRequest("Please check the highlighted fields", r.error.flatten().fieldErrors);
+    input = r.data;
+  } else {
+    input = await parseBody(c, savingsCallbackSchema);
+  }
   if (!(await verifyTurnstile(input.turnstileToken, clientIp(c)))) {
     throw new AppError(400, "captcha_failed", "Verification failed. Please refresh and try again.");
   }
-  return c.json(await createSavingsCallback(input, ipHash(c)), 201);
+  return c.json(await createSavingsCallback(input, ipHash(c), files), 201);
 });
 
 publicRoutes.post("/whatsapp-clicks", rateLimit("waClick"), async (c) => {

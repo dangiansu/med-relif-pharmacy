@@ -4,14 +4,16 @@ import { hmac } from "../lib/crypto.js";
 import { badRequest } from "../lib/errors.js";
 import * as enquiries from "../repositories/enquiry.repository.js";
 import * as products from "../repositories/product.repository.js";
+import { storePrescriptions } from "./prescription.service.js";
 
-export async function createSavingsCallback(input: SavingsCallbackInput, ipHash: string) {
+export async function createSavingsCallback(input: SavingsCallbackInput, ipHash: string, files: File[] = []) {
   const fingerprint = hmac(`${input.mobile}:savings`, "enq");
   const dup = await enquiries.recentDuplicate(fingerprint);
   if (dup) return { reference: dup.reference, duplicate: true };
   const reference = makeReference();
+  const prescriptionKeys = await storePrescriptions(files);
   await enquiries.insertSavings({
-    reference, customerName: input.customerName, mobile: input.mobile,
+    reference, customerName: input.customerName, mobile: input.mobile, message: input.details || null, prescriptionKeys,
     monthlySpendPaise: input.monthlySpend != null ? input.monthlySpend * 100 : null,
     utmSource: input.utmSource, utmMedium: input.utmMedium, utmCampaign: input.utmCampaign,
     landingPage: input.landingPage, referrer: input.referrer, ipHash, fingerprint,

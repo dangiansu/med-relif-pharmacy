@@ -41,7 +41,7 @@ export interface EnquiryRow {
   id: number; reference: string; customerName: string; mobile: string; message: string | null; status: EnquiryStatus;
   utmSource: string | null; utmMedium: string | null; utmCampaign: string | null; landingPage: string | null; referrer: string | null;
   createdAt: string; itemCount: number; totalQuantity: number;
-  kind: "products" | "savings"; monthlySpendPaise: number | null;
+  kind: "products" | "savings"; monthlySpendPaise: number | null; prescriptionCount: number;
 }
 export interface EnquiryDetail extends EnquiryRow {
   items: { id: number; productId: number | null; productName: string; productSku: string; unitPricePaise: number | null; quantity: number; currentSlug: string | null }[];

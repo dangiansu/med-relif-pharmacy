@@ -12,7 +12,7 @@ export class ApiError extends Error {
 export async function api<T>(path: string, init?: RequestInit & { revalidate?: number }): Promise<T> {
   const res = await fetch(`${base}/api${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: init?.body instanceof FormData ? init.headers : { "Content-Type": "application/json", ...init?.headers },
     ...(isServer ? { next: { revalidate: init?.revalidate ?? 30 } } : {}),
   });
   if (!res.ok) {
@@ -30,7 +30,7 @@ export const FALLBACK_SETTINGS: PublicSettings = {
 /** Never throws — the site still renders (without contact details) if the API is briefly down. */
 export const getSettings = () =>
   api<PublicSettings>("/settings/public", { revalidate: 60 })
-    .then((s) => ({ ...FALLBACK_SETTINGS, ...s, savingsMinPct: s.savingsMinPct ?? 30, savingsMaxPct: s.savingsMaxPct ?? 60, savingsEnabled: s.savingsEnabled ?? false }))
+    .then((s) => ({ ...FALLBACK_SETTINGS, ...s, savingsMinPct: s.savingsMinPct ?? 30, savingsMaxPct: s.savingsMaxPct ?? 60, savingsEnabled: s.savingsEnabled ?? true }))
     .catch(() => FALLBACK_SETTINGS);
 export const getCategories = () => api<PublicCategory[]>("/categories", { revalidate: 60 });
 export const getProducts = (qs: string) => api<Paginated<PublicProduct>>(`/products?${qs}`);

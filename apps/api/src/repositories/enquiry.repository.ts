@@ -34,19 +34,20 @@ export async function insert(db: Queryable, e: NewEnquiry, items: ItemSnapshot[]
   return row!.id;
 }
 
-export async function insertSavings(e: Omit<NewEnquiry, "message"> & { monthlySpendPaise: number | null }) {
+export async function insertSavings(e: NewEnquiry & { monthlySpendPaise: number | null; prescriptionKeys: string[] }) {
   await query(
     `INSERT INTO enquiries (reference, customer_name, mobile, message, consent_at, utm_source, utm_medium, utm_campaign,
-       landing_page, referrer, ip_hash, fingerprint, kind, monthly_spend_paise)
-     VALUES ($1,$2,$3,NULL,now(),$4,$5,$6,$7,$8,$9,$10,'savings',$11)`,
+       landing_page, referrer, ip_hash, fingerprint, kind, monthly_spend_paise, prescription_keys)
+     VALUES ($1,$2,$3,$12,now(),$4,$5,$6,$7,$8,$9,$10,'savings',$11,$13)`,
     [e.reference, e.customerName, e.mobile, e.utmSource ?? null, e.utmMedium ?? null, e.utmCampaign ?? null,
-     e.landingPage ?? null, e.referrer ?? null, e.ipHash, e.fingerprint, e.monthlySpendPaise],
+     e.landingPage ?? null, e.referrer ?? null, e.ipHash, e.fingerprint, e.monthlySpendPaise, e.message, e.prescriptionKeys],
   );
 }
 
 const mapRow = (r: any) => ({
   kind: (r.kind ?? "products") as "products" | "savings",
   monthlySpendPaise: r.monthly_spend_paise ?? null,
+  prescriptionCount: ((r.prescription_keys ?? []) as string[]).length,
   id: r.id, reference: r.reference, customerName: r.customer_name, mobile: r.mobile, message: r.message,
   status: r.status as EnquiryStatus, utmSource: r.utm_source, utmMedium: r.utm_medium, utmCampaign: r.utm_campaign,
   landingPage: r.landing_page, referrer: r.referrer, createdAt: r.created_at, updatedAt: r.updated_at,
@@ -110,3 +111,8 @@ export const softDelete = (id: number) => query(`UPDATE enquiries SET deleted_at
 export const recordWhatsappClick = (productId: number | null, placement: string, utm: { utmSource?: string; utmMedium?: string; utmCampaign?: string }) =>
   query(`INSERT INTO whatsapp_clicks (product_id, placement, utm_source, utm_medium, utm_campaign) VALUES ($1,$2,$3,$4,$5)`,
     [productId, placement, utm.utmSource ?? null, utm.utmMedium ?? null, utm.utmCampaign ?? null]);
+
+export async function prescriptionKey(id: number, n: number) {
+  const r = await one<{ k: string | null }>(`SELECT prescription_keys[$2] AS k FROM enquiries WHERE id = $1 AND deleted_at IS NULL`, [id, n + 1]);
+  return r?.k ?? null;
+}

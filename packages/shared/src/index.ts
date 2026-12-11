@@ -95,12 +95,13 @@ export const settingsInputSchema = z.object({
   savingsMaxPct: z.number().int().min(0).max(90).default(60),
 }).refine((s) => s.savingsMinPct <= s.savingsMaxPct, { message: "Minimum % must not exceed maximum %", path: ["savingsMaxPct"] });
 
-/** Monthly-medicine savings call-back: no product list, no medical details collected. */
+/** Monthly-medicine savings call-back. Prescription files travel as multipart alongside these fields. */
 export const savingsCallbackSchema = z
   .object({
     customerName: z.string().trim().min(2, "Please enter your name").max(80),
     mobile: indianMobile,
     monthlySpend: z.number().int().min(0).max(1_000_000).optional(),
+    details: z.string().trim().max(1000, "Please keep it under 1000 characters").optional(),
     consent: z.literal(true, { errorMap: () => ({ message: "Please accept to continue" }) }),
     turnstileToken: z.string().optional(),
   })

@@ -16,6 +16,8 @@ export const config = {
   emailFrom: process.env.EMAIL_FROM ?? "Med Relief Pharmacy <no-reply@example.com>",
   turnstileSecret: process.env.TURNSTILE_SECRET ?? "",
   uploadDir: process.env.UPLOAD_DIR ?? "./uploads",
+  /** Never publicly served — prescriptions live here. */
+  privateUploadDir: process.env.PRIVATE_UPLOAD_DIR ?? "./private-uploads",
 
   otp: { ttlMinutes: 5, maxAttempts: 5, resendCooldownSeconds: 60 },
   /** TESTING ONLY: accept any 6-digit code. Ignored when NODE_ENV=production. */

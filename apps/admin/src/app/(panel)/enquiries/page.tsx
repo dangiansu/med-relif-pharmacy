@@ -70,7 +70,7 @@ function Enquiries() {
                 <tr key={e.id} className={`row-link ${e.status === "new" ? "is-new" : ""}`} onClick={() => router.push(`/enquiries/${e.id}`)}>
                   <td><b>{e.customerName}</b><small className="muted block">{displayMobile(e.mobile)} · {e.reference}</small></td>
                   <td>{e.kind === "savings"
-                    ? <><span className="src src-savings">💊 Monthly savings</span>{e.monthlySpendPaise != null && <small className="muted block">Bill ~{formatINR(e.monthlySpendPaise)}/mo</small>}</>
+                    ? <><span className="src src-savings">💊 Monthly savings</span>{e.monthlySpendPaise != null && <small className="muted block">Bill ~{formatINR(e.monthlySpendPaise)}/mo</small>}{e.prescriptionCount > 0 && <small className="muted block">📄 {e.prescriptionCount} prescription{e.prescriptionCount > 1 ? "s" : ""}</small>}</>
                     : <>{e.itemCount} product{e.itemCount === 1 ? "" : "s"}<small className="muted block">{e.totalQuantity} units</small></>}</td>
                   <td><span className={`src src-${(e.utmSource ?? "direct").toLowerCase()}`}>{sourceLabel(e.utmSource)}</span>{e.utmCampaign && <small className="muted block">{e.utmCampaign}</small>}</td>
                   <td title={fmtDate(e.createdAt)}>{timeAgo(e.createdAt)}</td>

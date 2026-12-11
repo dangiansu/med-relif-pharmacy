@@ -16,6 +16,7 @@ import { adminRoutes } from "./routes/admin.routes.js";
 import { publicRoutes } from "./routes/public.routes.js";
 import { MAX_UPLOAD_BYTES } from "./services/image.service.js";
 import { uploadRoot } from "./providers/storage.js";
+import { MAX_PRESCRIPTION_BYTES, MAX_PRESCRIPTION_FILES } from "./services/prescription.service.js";
 
 mkdirSync(uploadRoot, { recursive: true });
 const app = new Hono();
@@ -27,8 +28,9 @@ app.use("/api/*", cors({ origin: config.corsOrigins, credentials: true, allowMet
 // Small JSON bodies everywhere; larger only for image uploads.
 app.use("/api/*", async (c, next) => {
   const isUpload = /\/(image|logo)$/.test(c.req.path) && c.req.method === "POST";
+  const isRx = c.req.path === "/api/enquiries/savings" && c.req.method === "POST";
   return bodyLimit({
-    maxSize: isUpload ? MAX_UPLOAD_BYTES + 64 * 1024 : 32 * 1024,
+    maxSize: isRx ? MAX_PRESCRIPTION_FILES * MAX_PRESCRIPTION_BYTES + 64 * 1024 : isUpload ? MAX_UPLOAD_BYTES + 64 * 1024 : 32 * 1024,
     onError: (c) => c.json({ error: { code: "too_large", message: "Request is too large" } }, 413),
   })(c, next);
 });

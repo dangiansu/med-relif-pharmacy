@@ -15,6 +15,7 @@ import * as products from "../repositories/product.repository.js";
 import * as settings from "../repositories/settings.repository.js";
 import { requestOtp, verifyOtp } from "../services/auth.service.js";
 import { processAndStore, removeKeys } from "../services/image.service.js";
+import { readPrescription } from "../services/prescription.service.js";
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -159,6 +160,16 @@ adminRoutes.get("/enquiries/:id", async (c) => {
   const e = await enquiries.find(intParam(c));
   if (!e) throw notFound("Enquiry");
   return c.json(e);
+});
+adminRoutes.get("/enquiries/:id/prescriptions/:n", async (c) => {
+  const n = Number(c.req.param("n"));
+  if (!Number.isInteger(n) || n < 0 || n > 9) throw notFound("Prescription");
+  const key = await enquiries.prescriptionKey(intParam(c), n);
+  const file = key ? await readPrescription(key) : null;
+  if (!file) throw notFound("Prescription");
+  c.header("Cache-Control", "private, no-store");
+  c.header("Content-Disposition", `inline; filename="prescription-${n + 1}.${key!.split(".").pop()}"`);
+  return c.body(new Uint8Array(file.data), 200, { "Content-Type": file.type });
 });
 adminRoutes.put("/enquiries/:id/status", async (c) => {
   const id = intParam(c);
