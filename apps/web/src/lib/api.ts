@@ -29,7 +29,9 @@ export const FALLBACK_SETTINGS: PublicSettings = {
 };
 /** Never throws — the site still renders (without contact details) if the API is briefly down. */
 export const getSettings = () =>
-  api<PublicSettings>("/settings/public", { revalidate: 60 }).catch(() => FALLBACK_SETTINGS);
+  api<PublicSettings>("/settings/public", { revalidate: 60 })
+    .then((s) => ({ ...FALLBACK_SETTINGS, ...s, savingsMinPct: s.savingsMinPct ?? 30, savingsMaxPct: s.savingsMaxPct ?? 60, savingsEnabled: s.savingsEnabled ?? false }))
+    .catch(() => FALLBACK_SETTINGS);
 export const getCategories = () => api<PublicCategory[]>("/categories", { revalidate: 60 });
 export const getProducts = (qs: string) => api<Paginated<PublicProduct>>(`/products?${qs}`);
 export const getProduct = (slug: string) =>
