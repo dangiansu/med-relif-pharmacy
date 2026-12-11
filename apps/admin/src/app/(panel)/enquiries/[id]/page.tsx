@@ -66,6 +66,13 @@ export default function EnquiryDetailPage() {
 
       <div className="form-grid">
         <div className="form-main">
+          {e.kind === "savings" ? (
+            <section className="card panel">
+              <h3>💊 Monthly medicine savings — call-back request</h3>
+              <p>Estimated monthly medicine bill: <b>{e.monthlySpendPaise != null ? formatINR(e.monthlySpendPaise) : "Not given"}</b></p>
+              <p className="muted small">Call the customer, ask them to share their prescription on WhatsApp, and quote the exact savings per medicine. Prescription medicines only against a valid prescription.</p>
+            </section>
+          ) : (
           <section className="card panel">
             <h3>Requested products</h3>
             <table className="table compact">
@@ -85,6 +92,7 @@ export default function EnquiryDetailPage() {
             </table>
             <p className="muted small">*Price at the time of enquiry. Verify current price, stock and any prescription requirement before confirming.</p>
           </section>
+          )}
 
           {e.message && (
             <section className="card panel"><h3>Customer message</h3><p className="quote">{e.message}</p></section>

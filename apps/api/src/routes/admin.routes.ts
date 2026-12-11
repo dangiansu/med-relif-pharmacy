@@ -143,6 +143,7 @@ const enqList = z.object({
   q: z.string().trim().max(80).optional(),
   status: z.enum(ENQUIRY_STATUSES).optional().catch(undefined),
   source: z.string().max(50).optional(),
+  kind: z.enum(["products", "savings"]).optional().catch(undefined),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
   page: z.coerce.number().int().min(1).catch(1),

@@ -1,9 +1,23 @@
-import type { EnquiryCreateInput } from "@mrp/shared";
+import type { EnquiryCreateInput, SavingsCallbackInput } from "@mrp/shared";
 import { tx } from "../db.js";
 import { hmac } from "../lib/crypto.js";
 import { badRequest } from "../lib/errors.js";
 import * as enquiries from "../repositories/enquiry.repository.js";
 import * as products from "../repositories/product.repository.js";
+
+export async function createSavingsCallback(input: SavingsCallbackInput, ipHash: string) {
+  const fingerprint = hmac(`${input.mobile}:savings`, "enq");
+  const dup = await enquiries.recentDuplicate(fingerprint);
+  if (dup) return { reference: dup.reference, duplicate: true };
+  const reference = makeReference();
+  await enquiries.insertSavings({
+    reference, customerName: input.customerName, mobile: input.mobile,
+    monthlySpendPaise: input.monthlySpend != null ? input.monthlySpend * 100 : null,
+    utmSource: input.utmSource, utmMedium: input.utmMedium, utmCampaign: input.utmCampaign,
+    landingPage: input.landingPage, referrer: input.referrer, ipHash, fingerprint,
+  });
+  return { reference, duplicate: false };
+}
 
 function makeReference() {
   const d = new Date();

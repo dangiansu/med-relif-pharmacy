@@ -34,16 +34,29 @@ export async function insert(db: Queryable, e: NewEnquiry, items: ItemSnapshot[]
   return row!.id;
 }
 
+export async function insertSavings(e: Omit<NewEnquiry, "message"> & { monthlySpendPaise: number | null }) {
+  await query(
+    `INSERT INTO enquiries (reference, customer_name, mobile, message, consent_at, utm_source, utm_medium, utm_campaign,
+       landing_page, referrer, ip_hash, fingerprint, kind, monthly_spend_paise)
+     VALUES ($1,$2,$3,NULL,now(),$4,$5,$6,$7,$8,$9,$10,'savings',$11)`,
+    [e.reference, e.customerName, e.mobile, e.utmSource ?? null, e.utmMedium ?? null, e.utmCampaign ?? null,
+     e.landingPage ?? null, e.referrer ?? null, e.ipHash, e.fingerprint, e.monthlySpendPaise],
+  );
+}
+
 const mapRow = (r: any) => ({
+  kind: (r.kind ?? "products") as "products" | "savings",
+  monthlySpendPaise: r.monthly_spend_paise ?? null,
   id: r.id, reference: r.reference, customerName: r.customer_name, mobile: r.mobile, message: r.message,
   status: r.status as EnquiryStatus, utmSource: r.utm_source, utmMedium: r.utm_medium, utmCampaign: r.utm_campaign,
   landingPage: r.landing_page, referrer: r.referrer, createdAt: r.created_at, updatedAt: r.updated_at,
   itemCount: r.item_count, totalQuantity: r.total_quantity,
 });
 
-export async function list(o: { q?: string; status?: string; source?: string; from?: string; to?: string; page: number; pageSize: number }) {
+export async function list(o: { q?: string; status?: string; source?: string; kind?: string; from?: string; to?: string; page: number; pageSize: number }) {
   const where = ["e.deleted_at IS NULL"];
   const p: unknown[] = [];
+  if (o.kind) { p.push(o.kind); where.push(`e.kind = $${p.length}`); }
   if (o.q) { p.push(`%${o.q}%`); where.push(`(e.customer_name ILIKE $${p.length} OR e.mobile ILIKE $${p.length} OR e.reference ILIKE $${p.length})`); }
   if (o.status) { p.push(o.status); where.push(`e.status = $${p.length}`); }
   if (o.source) {

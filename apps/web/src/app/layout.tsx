@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { EnquiryDrawer } from "@/components/EnquiryDrawer";
+import { FloatingActions } from "@/components/FloatingActions";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Providers } from "@/components/Providers";
 import { getSettings, siteUrl } from "@/lib/api";
 import "./globals.css";
+import "./enhance.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
@@ -30,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main className="page">{children}</main>
           <Footer />
           <EnquiryDrawer />
+          <FloatingActions />
         </Providers>
       </body>
     </html>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BadgeCheck, MessageCircle, Store } from "lucide-react";
 import { AvailabilityPill, Price, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
+import { RecentlyViewed, TrackView } from "@/components/RecentlyViewed";
 import { ApiError, getProduct, siteUrl } from "@/lib/api";
 import { ProductActions } from "./ProductActions";
 
@@ -79,12 +80,14 @@ export default async function ProductPage({ params }: Props) {
         </section>
       )}
 
+      <TrackView product={p} />
       {related.length > 0 && (
         <section className="section-tight">
           <div className="section-head"><div><span className="eyebrow">You may also like</span><h2>More in {p.category.name}</h2></div></div>
           <div className="product-grid">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </section>
       )}
+      <RecentlyViewed excludeId={p.id} />
     </div>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
-import { ClipboardList, Menu, Search, X } from "lucide-react";
+import { ClipboardList, Menu, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { SearchSuggest } from "./SearchSuggest";
 import { useEffect, useState } from "react";
 import { useEnquiryList } from "@/lib/enquiry-store";
 import { Logo } from "./Logo";
@@ -21,10 +22,8 @@ export function Header() {
   const list = useEnquiryList();
   const count = list.reduce((n, l) => n + l.quantity, 0);
   const path = usePathname();
-  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [q, setQ] = useState("");
   const [bump, setBump] = useState(false);
 
   useEffect(() => {
@@ -41,38 +40,40 @@ export function Header() {
     return () => clearTimeout(t);
   }, [count]);
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push(q.trim() ? `/products?q=${encodeURIComponent(q.trim())}` : "/products");
-  };
+  const news = [
+    s.savingsEnabled ? `💊 Save ${s.savingsMinPct}–${s.savingsMaxPct}% on your monthly medicines` : null,
+    "💬 Ask availability on WhatsApp — no sign-up needed",
+    s.openingHours ? `🕘 Open ${s.openingHours}` : null,
+    "🧴 Skincare • 💄 Cosmetics • 🩺 Health devices • 🌿 Ayurvedic",
+    s.address ? `📍 Visit us at ${s.address}` : null,
+    "✅ Pick products, send enquiry, we call you back",
+  ].filter(Boolean) as string[];
 
   return (
     <>
-      {s.openingHours && (
-        <div className="topbar">
-          <div className="container topbar-inner">
-            <span>🕘 {s.openingHours}</span>
-            {s.address && <span className="hide-sm">📍 {s.address}</span>}
-            {s.phone && <a href={`tel:${s.phone.replace(/\s/g, "")}`}>📞 {s.phone}</a>}
+      <div className="topbar">
+        <div className="container topbar-inner">
+          <div className="ticker" aria-label="Announcements">
+            <div className="ticker-track">
+              {[...news, ...news].map((n, i) => <span key={i}>{n}</span>)}
+            </div>
           </div>
+          {s.phone && <a className="topbar-phone hide-sm" href={`tel:${s.phone.replace(/\s/g, "")}`}>📞 {s.phone}</a>}
         </div>
-      )}
+      </div>
       <header className={`header ${scrolled ? "is-scrolled" : ""}`}>
         <div className="container header-inner">
           <Link href="/" aria-label="Home"><Logo name={s.shopName} logoUrl={s.logoUrl} /></Link>
 
           <nav className={`nav ${menu ? "open" : ""}`}>
-            {NAV.map((n) => (
+            {(s.savingsEnabled ? [...NAV.slice(0, 2), { href: "/monthly-savings", label: "💊 Monthly Savings" }, ...NAV.slice(2)] : NAV).map((n) => (
               <Link key={n.href} href={n.href} className={(n.href === "/" ? path === "/" : path.startsWith(n.href)) ? "active" : ""}>
                 {n.label}
               </Link>
             ))}
           </nav>
 
-          <form className="header-search" onSubmit={submit} role="search">
-            <Search size={18} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search sunscreen, face wash, thermometer…" aria-label="Search products" />
-          </form>
+          <div className="header-search"><SearchSuggest /></div>
 
           <div className="header-actions">
             <button className={`icon-btn enquiry-btn ${bump ? "bump" : ""}`} onClick={openDrawer} aria-label={`Enquiry list, ${count} items`}>

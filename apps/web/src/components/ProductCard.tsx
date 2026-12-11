@@ -2,6 +2,7 @@ import { AVAILABILITY_LABEL, formatINR, type PublicProduct } from "@mrp/shared";
 import Link from "next/link";
 import { AddToEnquiryButton } from "./AddToEnquiryButton";
 import { ProductImage } from "./ProductImage";
+import { QuickViewButton } from "./QuickView";
 
 export function Price({ p, large = false }: { p: PublicProduct; large?: boolean }) {
   if (p.mrpPaise == null) return <span className="price-ask">Price on enquiry</span>;
@@ -20,13 +21,24 @@ export function AvailabilityPill({ a }: { a: PublicProduct["availability"] }) {
   return <span className={`pill pill-${a}`}><i />{AVAILABILITY_LABEL[a]}</span>;
 }
 
+export function discountPct(p: PublicProduct) {
+  return p.mrpPaise && p.sellingPricePaise != null && p.sellingPricePaise < p.mrpPaise
+    ? Math.round((1 - p.sellingPricePaise / p.mrpPaise) * 100) : 0;
+}
+
 export function ProductCard({ p }: { p: PublicProduct }) {
+  const off = discountPct(p);
   return (
     <article className="product-card">
-      <Link href={`/products/${p.slug}`} className="product-card-media">
-        <ProductImage src={p.imageUrl} alt={p.name} />
+      <div className="product-card-media">
+        <Link href={`/products/${p.slug}`} className="media-link" aria-label={p.name}><ProductImage src={p.imageUrl} alt={p.name} /></Link>
+        <div className="card-badges">
+          {off > 0 && <span className="badge-off">{off}% OFF</span>}
+          {p.isFeatured && <span className="badge-feat">★ Popular</span>}
+        </div>
         <AvailabilityPill a={p.availability} />
-      </Link>
+        <QuickViewButton p={p} />
+      </div>
       <div className="product-card-body">
         <span className="eyebrow">{p.category.name}</span>
         <Link href={`/products/${p.slug}`} className="product-card-title">{p.name}</Link>

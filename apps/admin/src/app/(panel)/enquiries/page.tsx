@@ -1,5 +1,5 @@
 "use client";
-import { ENQUIRY_STATUSES } from "@mrp/shared";
+import { ENQUIRY_STATUSES, formatINR } from "@mrp/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Inbox, Phone, Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -15,6 +15,7 @@ function Enquiries() {
   const pathname = usePathname();
   const status = sp.get("status") ?? "";
   const source = sp.get("source") ?? "";
+  const kind = sp.get("kind") ?? "";
   const from = sp.get("from") ?? "";
   const to = sp.get("to") ?? "";
   const page = Number(sp.get("page") ?? 1);
@@ -30,8 +31,8 @@ function Enquiries() {
   useEffect(() => { if ((sp.get("q") ?? "") !== q) setParam({ q }); }, [q]); // eslint-disable-line
 
   const list = useQuery({
-    queryKey: ["enquiries", { q, status, source, from, to, page }],
-    queryFn: () => api<Page<EnquiryRow>>(`/admin/enquiries?${new URLSearchParams({ q, ...(status && { status }), source, ...(from && { from }), ...(to && { to }), page: String(page) })}`),
+    queryKey: ["enquiries", { q, status, source, kind, from, to, page }],
+    queryFn: () => api<Page<EnquiryRow>>(`/admin/enquiries?${new URLSearchParams({ q, ...(status && { status }), source, ...(kind && { kind }), ...(from && { from }), ...(to && { to }), page: String(page) })}`),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
@@ -53,6 +54,9 @@ function Enquiries() {
               <option value="">All sources</option><option value="instagram">Instagram</option><option value="facebook">Facebook</option>
               <option value="whatsapp">WhatsApp</option><option value="direct">Direct</option>
             </select>
+            <select value={kind} onChange={(e) => setParam({ kind: e.target.value })}>
+              <option value="">All types</option><option value="products">Product enquiries</option><option value="savings">💊 Monthly savings</option>
+            </select>
             <input type="date" value={from} onChange={(e) => setParam({ from: e.target.value })} title="From date" />
             <input type="date" value={to} onChange={(e) => setParam({ to: e.target.value })} title="To date" />
             <label className="search"><Search size={16} /><input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Name, mobile or ref" /></label>
@@ -65,7 +69,9 @@ function Enquiries() {
               {list.isPending ? <SkeletonRows cols={6} /> : d!.items.map((e) => (
                 <tr key={e.id} className={`row-link ${e.status === "new" ? "is-new" : ""}`} onClick={() => router.push(`/enquiries/${e.id}`)}>
                   <td><b>{e.customerName}</b><small className="muted block">{displayMobile(e.mobile)} · {e.reference}</small></td>
-                  <td>{e.itemCount} product{e.itemCount === 1 ? "" : "s"}<small className="muted block">{e.totalQuantity} units</small></td>
+                  <td>{e.kind === "savings"
+                    ? <><span className="src src-savings">💊 Monthly savings</span>{e.monthlySpendPaise != null && <small className="muted block">Bill ~{formatINR(e.monthlySpendPaise)}/mo</small>}</>
+                    : <>{e.itemCount} product{e.itemCount === 1 ? "" : "s"}<small className="muted block">{e.totalQuantity} units</small></>}</td>
                   <td><span className={`src src-${(e.utmSource ?? "direct").toLowerCase()}`}>{sourceLabel(e.utmSource)}</span>{e.utmCampaign && <small className="muted block">{e.utmCampaign}</small>}</td>
                   <td title={fmtDate(e.createdAt)}>{timeAgo(e.createdAt)}</td>
                   <td><StatusBadge s={e.status} /></td>

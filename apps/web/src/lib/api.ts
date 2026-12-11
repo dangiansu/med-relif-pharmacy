@@ -25,6 +25,7 @@ export async function api<T>(path: string, init?: RequestInit & { revalidate?: n
 export const FALLBACK_SETTINGS: PublicSettings = {
   shopName: "MED RELIEF PHARMACY", tagline: null, logoUrl: null, address: null, phone: null, whatsappNumber: null,
   openingHours: null, instagramUrl: null, facebookUrl: null, heroTitle: null, heroSubtitle: null,
+  savingsEnabled: false, savingsMinPct: 30, savingsMaxPct: 60,
 };
 /** Never throws — the site still renders (without contact details) if the API is briefly down. */
 export const getSettings = () =>

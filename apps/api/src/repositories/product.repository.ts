@@ -15,6 +15,7 @@ const SORTS: Record<ProductSort, string> = {
   newest: "p.created_at DESC",
   price_asc: "COALESCE(p.selling_price_paise, p.mrp_paise) ASC",
   price_desc: "COALESCE(p.selling_price_paise, p.mrp_paise) DESC",
+  discount: "(p.mrp_paise - COALESCE(p.selling_price_paise, p.mrp_paise))::float / NULLIF(p.mrp_paise, 0) DESC NULLS LAST",
   name: "p.name ASC",
 };
 
@@ -60,7 +61,7 @@ export function toAdmin(r: any) {
   };
 }
 
-interface ListOpts { q?: string; category?: string; sort?: ProductSort; featured?: boolean; page: number; pageSize: number }
+interface ListOpts { q?: string; category?: string; sort?: ProductSort; featured?: boolean; onSale?: boolean; page: number; pageSize: number }
 
 export async function listPublic(o: ListOpts) {
   const where = [PUBLIC_WHERE];
@@ -71,6 +72,7 @@ export async function listPublic(o: ListOpts) {
   }
   if (o.category) { params.push(o.category); where.push(`c.slug = $${params.length}`); }
   if (o.featured) where.push("p.is_featured");
+  if (o.onSale) where.push("p.show_price AND p.selling_price_paise IS NOT NULL AND p.selling_price_paise < p.mrp_paise");
   const w = where.join(" AND ");
   const total = (await one<{ n: number }>(`SELECT count(*) AS n FROM products p JOIN categories c ON c.id = p.category_id WHERE ${w}`, params))!.n;
   params.push(o.pageSize, (o.page - 1) * o.pageSize);

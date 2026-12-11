@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { enquiryCreateSchema, PRODUCT_SORTS, utmSchema } from "@mrp/shared";
+import { enquiryCreateSchema, PRODUCT_SORTS, savingsCallbackSchema, utmSchema } from "@mrp/shared";
 import { AppError, notFound } from "../lib/errors.js";
 import { clientIp, hit, ipHash, parseBody, rateLimit } from "../middleware/index.js";
 import { verifyTurnstile } from "../providers/turnstile.js";
@@ -8,7 +8,7 @@ import * as categories from "../repositories/category.repository.js";
 import * as enquiries from "../repositories/enquiry.repository.js";
 import * as products from "../repositories/product.repository.js";
 import * as settings from "../repositories/settings.repository.js";
-import { createEnquiry } from "../services/enquiry.service.js";
+import { createEnquiry, createSavingsCallback } from "../services/enquiry.service.js";
 
 export const publicRoutes = new Hono();
 
@@ -17,6 +17,7 @@ const listQuery = z.object({
   category: z.string().max(120).optional(),
   sort: z.enum(PRODUCT_SORTS).optional().catch(undefined),
   featured: z.enum(["1", "true"]).optional(),
+  onSale: z.enum(["1", "true"]).optional(),
   page: z.coerce.number().int().min(1).max(500).catch(1),
   pageSize: z.coerce.number().int().min(1).max(48).catch(12),
 });
@@ -35,7 +36,7 @@ publicRoutes.get("/categories", rateLimit("publicRead"), async (c) => {
 publicRoutes.get("/products", async (c) => {
   const o = listQuery.parse(c.req.query());
   if (!(await hit(o.q ? "search" : "publicRead", ipHash(c)))) throw new AppError(429, "rate_limited", "Too many requests");
-  const { items, total } = await products.listPublic({ ...o, featured: !!o.featured, page: o.page, pageSize: o.pageSize });
+  const { items, total } = await products.listPublic({ ...o, featured: !!o.featured, onSale: !!o.onSale, page: o.page, pageSize: o.pageSize });
   return c.json({ items, total, page: o.page, pageSize: o.pageSize, totalPages: Math.max(1, Math.ceil(total / o.pageSize)) });
 });
 
@@ -53,6 +54,14 @@ publicRoutes.post("/enquiries", rateLimit("enquiry"), async (c) => {
   }
   const res = await createEnquiry(input, ipHash(c));
   return c.json(res, 201);
+});
+
+publicRoutes.post("/enquiries/savings", rateLimit("enquiry"), async (c) => {
+  const input = await parseBody(c, savingsCallbackSchema);
+  if (!(await verifyTurnstile(input.turnstileToken, clientIp(c)))) {
+    throw new AppError(400, "captcha_failed", "Verification failed. Please refresh and try again.");
+  }
+  return c.json(await createSavingsCallback(input, ipHash(c)), 201);
 });
 
 publicRoutes.post("/whatsapp-clicks", rateLimit("waClick"), async (c) => {

@@ -9,7 +9,7 @@ export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 /** Derived from stock — never stored, so it can't drift. */
 export type Availability = "in_stock" | "low_stock" | "out_of_stock";
 
-export const PRODUCT_SORTS = ["featured", "newest", "price_asc", "price_desc", "name"] as const;
+export const PRODUCT_SORTS = ["featured", "newest", "price_asc", "price_desc", "discount", "name"] as const;
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 
 const slug = z
@@ -90,7 +90,22 @@ export const settingsInputSchema = z.object({
   facebookUrl: optUrl,
   heroTitle: z.string().trim().max(120).nullable().optional(),
   heroSubtitle: z.string().trim().max(300).nullable().optional(),
-});
+  savingsEnabled: z.boolean().default(true),
+  savingsMinPct: z.number().int().min(0).max(90).default(30),
+  savingsMaxPct: z.number().int().min(0).max(90).default(60),
+}).refine((s) => s.savingsMinPct <= s.savingsMaxPct, { message: "Minimum % must not exceed maximum %", path: ["savingsMaxPct"] });
+
+/** Monthly-medicine savings call-back: no product list, no medical details collected. */
+export const savingsCallbackSchema = z
+  .object({
+    customerName: z.string().trim().min(2, "Please enter your name").max(80),
+    mobile: indianMobile,
+    monthlySpend: z.number().int().min(0).max(1_000_000).optional(),
+    consent: z.literal(true, { errorMap: () => ({ message: "Please accept to continue" }) }),
+    turnstileToken: z.string().optional(),
+  })
+  .merge(utmSchema);
+export type SavingsCallbackInput = z.infer<typeof savingsCallbackSchema>;
 export type SettingsInput = z.infer<typeof settingsInputSchema>;
 
 export const requestOtpSchema = z.object({ email: z.string().trim().toLowerCase().email() });
@@ -111,6 +126,9 @@ export interface PublicSettings {
   facebookUrl: string | null;
   heroTitle: string | null;
   heroSubtitle: string | null;
+  savingsEnabled: boolean;
+  savingsMinPct: number;
+  savingsMaxPct: number;
 }
 
 export interface PublicCategory {

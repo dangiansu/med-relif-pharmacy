@@ -1,5 +1,5 @@
 "use client";
-import type { PublicProduct } from "@mrp/shared";
+import { formatINR, type PublicProduct } from "@mrp/shared";
 import { Link2, Minus, Plus, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -56,6 +56,13 @@ export function ProductActions({ product: p }: { product: PublicProduct }) {
         label="Ask about this on WhatsApp"
         message={`Hello ${s.shopName}, I am interested in ${p.name}${qty > 1 ? ` (qty ${qty})` : ""}. Please share its availability and details.`}
       />
+      {/* Mobile: sticky action bar */}
+      <div className="pdp-sticky">
+        <div className="pdp-sticky-info"><b>{p.name}</b><span>{p.mrpPaise != null ? formatINR(p.sellingPricePaise ?? p.mrpPaise) : "Price on enquiry"}</span></div>
+        <button className="btn btn-primary" onClick={enquireNow}><Send size={16} /> Enquire</button>
+        <WhatsAppButton placement="product_sticky" productId={p.id} label="" size="md"
+          message={`Hello ${s.shopName}, I am interested in ${p.name}. Please share its availability and details.`} />
+      </div>
       <div className="share-row">
         <span className="muted small">Share:</span>
         <a className="share-btn" href={`https://wa.me/?text=${encodeURIComponent(`${p.name} — ${shareUrl}`)}`} target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp"><WhatsAppIcon size={16} /></a>

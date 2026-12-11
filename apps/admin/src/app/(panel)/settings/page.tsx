@@ -16,8 +16,10 @@ export default function Settings() {
   const q = useQuery({ queryKey: ["settings"], queryFn: () => api<PublicSettings>("/admin/settings") });
   const [f, setF] = useState<S | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [sv, setSv] = useState<{ on: boolean; min: string; max: string } | null>(null);
 
   useEffect(() => {
+    if (q.data && !sv) setSv({ on: q.data.savingsEnabled ?? true, min: String(q.data.savingsMinPct ?? 30), max: String(q.data.savingsMaxPct ?? 60) });
     if (q.data && !f) {
       const d = q.data as unknown as Record<string, string | null>;
       setF(Object.fromEntries(["shopName", "tagline", "address", "phone", "whatsappNumber", "openingHours", "instagramUrl", "facebookUrl", "heroTitle", "heroSubtitle"].map((k) => [k, d[k] ?? ""])) as S);
@@ -35,12 +37,15 @@ export default function Settings() {
     onError: (e: Error) => toast(e.message, "err"),
   });
 
-  if (!f) return <div className="card panel"><div className="sk" style={{ height: 300 }} /></div>;
+  if (!f || !sv) return <div className="card panel"><div className="sk" style={{ height: 300 }} /></div>;
 
   const set = (k: keyof S) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setF({ ...f, [k]: e.target.value }); setErrors({ ...errors, [k]: "" }); };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const body = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim() === "" && k !== "shopName" ? null : v]));
+    const body = {
+      ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim() === "" && k !== "shopName" ? null : v])),
+      savingsEnabled: sv.on, savingsMinPct: Number(sv.min), savingsMaxPct: Number(sv.max),
+    };
     const r = settingsInputSchema.safeParse(body);
     if (!r.success) {
       setErrors(Object.fromEntries(Object.entries(r.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0] ?? "Invalid"])));
@@ -88,6 +93,18 @@ export default function Settings() {
             {field("heroTitle", "Headline", "Your Trusted Neighbourhood Pharmacy")}
             <label className="field"><span>Sub-heading</span><textarea rows={2} value={f.heroSubtitle} onChange={set("heroSubtitle")} placeholder="Explore healthcare, cosmetics and personal-care products…" /></label>
             <div className="hero-preview"><b>{f.heroTitle || "Your Trusted Neighbourhood Pharmacy"}</b><span>{f.heroSubtitle || "Explore healthcare, cosmetics and personal-care products at Med Relief Pharmacy."}</span></div>
+          </section>
+          <section className="card panel">
+            <h3>💊 Monthly medicine savings</h3>
+            <label className="consent" style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 12 }}>
+              <input type="checkbox" checked={sv.on} onChange={(e) => setSv({ ...sv, on: e.target.checked })} />
+              <span>Show the Monthly Savings programme on the website (menu, home banner, calculator page)</span>
+            </label>
+            <div className="row-2">
+              <label className="field"><span>Minimum discount %</span><input type="number" min={0} max={90} value={sv.min} onChange={(e) => setSv({ ...sv, min: e.target.value })} /><E k="savingsMinPct" /></label>
+              <label className="field"><span>Maximum discount %</span><input type="number" min={0} max={90} value={sv.max} onChange={(e) => setSv({ ...sv, max: e.target.value })} /><E k="savingsMaxPct" /></label>
+            </div>
+            <p className="muted small">Website shows: “Save {sv.min || 0}–{sv.max || 0}% on monthly medicines”.</p>
           </section>
         </div>
         <aside className="form-side">

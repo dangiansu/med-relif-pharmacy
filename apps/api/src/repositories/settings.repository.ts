@@ -17,17 +17,23 @@ export async function get(): Promise<PublicSettings & { logoKey: string | null }
     facebookUrl: r?.facebook_url ?? null,
     heroTitle: r?.hero_title ?? null,
     heroSubtitle: r?.hero_subtitle ?? null,
+    savingsEnabled: r?.savings_enabled ?? true,
+    savingsMinPct: r?.savings_min_pct ?? 30,
+    savingsMaxPct: r?.savings_max_pct ?? 60,
   };
 }
 
 export async function update(d: SettingsInput) {
   await query(
-    `INSERT INTO shop_settings (id, shop_name, tagline, address, phone, whatsapp_number, opening_hours, instagram_url, facebook_url, hero_title, hero_subtitle)
-     VALUES (1,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+    `INSERT INTO shop_settings (id, shop_name, tagline, address, phone, whatsapp_number, opening_hours, instagram_url, facebook_url,
+       hero_title, hero_subtitle, savings_enabled, savings_min_pct, savings_max_pct)
+     VALUES (1,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
      ON CONFLICT (id) DO UPDATE SET shop_name=$1, tagline=$2, address=$3, phone=$4, whatsapp_number=$5, opening_hours=$6,
-       instagram_url=$7, facebook_url=$8, hero_title=$9, hero_subtitle=$10, updated_at=now()`,
+       instagram_url=$7, facebook_url=$8, hero_title=$9, hero_subtitle=$10, savings_enabled=$11, savings_min_pct=$12,
+       savings_max_pct=$13, updated_at=now()`,
     [d.shopName, d.tagline ?? null, d.address ?? null, d.phone ?? null, d.whatsappNumber ?? null, d.openingHours ?? null,
-     d.instagramUrl ?? null, d.facebookUrl ?? null, d.heroTitle ?? null, d.heroSubtitle ?? null],
+     d.instagramUrl ?? null, d.facebookUrl ?? null, d.heroTitle ?? null, d.heroSubtitle ?? null,
+     d.savingsEnabled, d.savingsMinPct, d.savingsMaxPct],
   );
 }
 
